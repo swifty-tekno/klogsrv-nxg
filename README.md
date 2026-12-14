@@ -71,6 +71,6 @@ allow us to discuss the solution properly before you commit time and effort.
 
 klogsrv is licensed under the GPLv3+.
 
-[sdk]: https://github.com/ps-payload-dev/sdk
+[sdk]: https://github.com/ps-payload-dev/sdk-nxg
 [issues]: https://github.com/ps-payload-dev/klogsrv/issues/new
 [upstream]: https://github.com/ps5-payload-dev/klogsrv
