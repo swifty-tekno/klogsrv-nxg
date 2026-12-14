@@ -49,16 +49,16 @@ jobs:
       - name: Upload PS4 build
         uses: actions/upload-artifact@v4
         with:
-          name: klogsrv-ps4
+          name: klogsrv_nxg-ps4
           path: |
-            build/ps4/klogsrv-ps4.elf
-            build/ps4/klogsrv-ps4.bin
+            build/ps4/klogsrv_nxg-ps4.elf
+            build/ps4/klogsrv_nxg-ps4.bin
           if-no-files-found: error
 
       - name: Upload PS5 build
         uses: actions/upload-artifact@v4
         with:
-          name: klogsrv-ps5
+          name: klogsrv_nxg-ps5
           path: |
-            build/ps5/klogsrv-ps5.elf
+            build/ps5/klogsrv_nxg-ps5.elf
           if-no-files-found: error

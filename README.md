@@ -1,4 +1,4 @@
-# klogsrv
+# klogsrv-nxg
 
 This is a simple socket server that redirects the output from /dev/klog on a
 PS4 or PS5 that has been jailbroken and is running an ELF loader. The server
@@ -17,7 +17,7 @@ export PS4_PAYLOAD_SDK=/opt/ps-payload-sdk/ps4
 make PLATFORM=ps4
 ```
 
-The payload is written to `build/ps4/klogsrv-ps4.elf`.
+The payload is written to `build/ps4/klogsrv_nxg-ps4.elf`.
 
 ## Building for the PS5
 
@@ -29,13 +29,13 @@ export PS5_PAYLOAD_SDK=/opt/ps-payload-sdk/ps5
 make PLATFORM=ps5
 ```
 
-The payload is written to `build/ps5/klogsrv-ps5.elf`.
+The payload is written to `build/ps5/klogsrv_nxg-ps5.elf`.
 
 Object files are placed under `build/<platform>/objects/`. Clean with
 `make PLATFORM=ps5 clean` and format the sources with
 `make PLATFORM=ps5 format`. One GitHub Actions workflow builds both consoles
-with the [payload SDK][sdk] and uploads separate `klogsrv-ps4` and
-`klogsrv-ps5` artifacts.
+with the [payload SDK][sdk] and uploads separate `klogsrv_nxg-ps4` and
+`klogsrv_nxg-ps5` artifacts.
 
 ## Usage
 
@@ -45,10 +45,10 @@ port (9021 by default). For PS5:
 ```console
 PS5_HOST=ps5
 PS5_PORT=9021
-nc -q0 "$PS5_HOST" "$PS5_PORT" < build/ps5/klogsrv-ps5.elf
+nc -q0 "$PS5_HOST" "$PS5_PORT" < build/ps5/klogsrv_nxg-ps5.elf
 ```
 
-For PS4, use `build/ps4/klogsrv-ps4.elf`. Once the server is running, view the
+For PS4, use `build/ps4/klogsrv_nxg-ps4.elf`. Once the server is running, view the
 output of /dev/klog by connecting with netcat:
 
 ```console
@@ -72,5 +72,5 @@ allow us to discuss the solution properly before you commit time and effort.
 klogsrv is licensed under the GPLv3+.
 
 [sdk]: https://github.com/ps-payload-dev/sdk-nxg
-[issues]: https://github.com/ps-payload-dev/klogsrv/issues/new
+[issues]: https://github.com/ps-payload-dev/klogsrv-nxg/issues/new
 [upstream]: https://github.com/ps5-payload-dev/klogsrv
