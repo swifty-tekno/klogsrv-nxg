@@ -23,17 +23,19 @@ jobs:
       - name: Checkout SDK
         uses: actions/checkout@v4
         with:
-          repository: ps-payload-dev/sdk
+          repository: ps-payload-dev/sdk-nxg
+          ref: main
           path: sdk
 
-      - name: Set up both SDKs
-        working-directory: sdk
+      - name: Set up PS4 and PS5 SDKs
         run: |
-          sudo apt update
-          sudo apt install clang-18 lld-18
-          make DESTDIR=${{ runner.tool_cache }}/ps-payload-sdk clean install
-          echo PS4_PAYLOAD_SDK=${{ runner.tool_cache }}/ps-payload-sdk/ps4 >> $GITHUB_ENV
-          echo PS5_PAYLOAD_SDK=${{ runner.tool_cache }}/ps-payload-sdk/ps5 >> $GITHUB_ENV
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18-dev
+          sed -i 's/\r$//' sdk/host/bin/*
+          make -C sdk ps4 clean install DESTDIR=${{ runner.tool_cache }}/ps-payload-sdk/ps4 LLVM_CONFIG=llvm-config-18 NO_SETENV=1
+          make -C sdk ps5 clean install DESTDIR=${{ runner.tool_cache }}/ps-payload-sdk/ps5 LLVM_CONFIG=llvm-config-18 NO_SETENV=1
+          echo "PS4_PAYLOAD_SDK=${{ runner.tool_cache }}/ps-payload-sdk/ps4" >> $GITHUB_ENV
+          echo "PS5_PAYLOAD_SDK=${{ runner.tool_cache }}/ps-payload-sdk/ps5" >> $GITHUB_ENV
 
       - name: Checkout klogsrv
         uses: actions/checkout@v4

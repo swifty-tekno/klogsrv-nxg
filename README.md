@@ -33,9 +33,15 @@ The payload is written to `build/ps5/klogsrv_nxg-ps5.elf`.
 
 Object files are placed under `build/<platform>/objects/`. Clean with
 `make PLATFORM=ps5 clean` and format the sources with
-`make PLATFORM=ps5 format`. One GitHub Actions workflow builds both consoles
-with the [payload SDK][sdk] and uploads separate `klogsrv_nxg-ps4` and
-`klogsrv_nxg-ps5` artifacts.
+`make PLATFORM=ps5 format`. GitHub Actions builds both consoles with the
+[payload SDK][sdk]. A scheduled workflow checks the SDK's `main`
+revision daily and publishes a release when it advances. Releases include
+SHA-256 hashes in their notes and a `SHA256SUMS.txt` manifest. Run the update
+check manually from the Actions tab with **Release payloads when sdk-nxg
+advances**.
+
+The SDK repository currently has no published tags or releases, so the update
+workflow polls its `main` branch rather than listening for a release event.
 
 ### Building on Windows
 

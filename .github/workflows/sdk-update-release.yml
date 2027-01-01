@@ -1,0 +1,147 @@
+name: Release payloads when sdk-nxg advances
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-nxg-payload-release
+  cancel-in-progress: false
+
+jobs:
+  check-sdk:
+    runs-on: ubuntu-24.04
+    outputs:
+      needs_release: ${{ steps.check.outputs.needs_release }}
+      sdk_sha: ${{ steps.check.outputs.sdk_sha }}
+    steps:
+      - name: Check sdk-nxg main
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sdk_sha="$(git ls-remote https://github.com/ps-payload-dev/sdk-nxg.git refs/heads/main | cut -f1)"
+          if [ -z "$sdk_sha" ]; then
+            echo "Could not resolve sdk-nxg main." >&2
+            exit 1
+          fi
+
+          previous_body="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.body // ""')"
+          previous_sdk_sha="$(printf '%s\n' "$previous_body" | awk -F'`' '/sdk-nxg.*main revision/ { print $(NF - 1); exit }')"
+          echo "sdk_sha=$sdk_sha" >> "$GITHUB_OUTPUT"
+
+          if [[ -n "$previous_sdk_sha" && "$sdk_sha" == "$previous_sdk_sha"* ]]; then
+            echo "needs_release=false" >> "$GITHUB_OUTPUT"
+            echo "sdk-nxg is unchanged at $sdk_sha."
+          else
+            echo "needs_release=true" >> "$GITHUB_OUTPUT"
+            echo "New sdk-nxg revision detected: $sdk_sha"
+          fi
+
+  build:
+    needs: check-sdk
+    if: needs.check-sdk.outputs.needs_release == 'true'
+    runs-on: ubuntu-24.04
+    outputs:
+      project_sha: ${{ steps.source.outputs.project_sha }}
+    permissions:
+      contents: read
+    env:
+      SDK_SHA: ${{ needs.check-sdk.outputs.sdk_sha }}
+    steps:
+      - name: Checkout klogsrv-nxg
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Record source revision
+        id: source
+        run: echo "project_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Install LLVM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18-dev
+
+      - name: Fetch and build pinned sdk-nxg revision
+        run: |
+          set -euo pipefail
+          git init sdk-nxg
+          git -C sdk-nxg remote add origin https://github.com/ps-payload-dev/sdk-nxg.git
+          git -C sdk-nxg fetch --depth 1 origin "$SDK_SHA"
+          git -C sdk-nxg checkout --detach FETCH_HEAD
+          test "$(git -C sdk-nxg rev-parse HEAD)" = "$SDK_SHA"
+          sed -i 's/\r$//' sdk-nxg/host/bin/*
+
+          make -C sdk-nxg ps4 clean install \
+            "DESTDIR=$RUNNER_TEMP/ps-payload-sdk/ps4" LLVM_CONFIG=llvm-config-18 NO_SETENV=1
+          make -C sdk-nxg ps5 clean install \
+            "DESTDIR=$RUNNER_TEMP/ps-payload-sdk/ps5" LLVM_CONFIG=llvm-config-18 NO_SETENV=1
+
+          make PLATFORM=ps4 clean all "PS4_PAYLOAD_SDK=$RUNNER_TEMP/ps-payload-sdk/ps4"
+          make PLATFORM=ps5 clean all "PS5_PAYLOAD_SDK=$RUNNER_TEMP/ps-payload-sdk/ps5"
+          mkdir -p release-assets
+          cp build/ps4/klogsrv_nxg-ps4.elf build/ps4/klogsrv_nxg-ps4.bin \
+            build/ps5/klogsrv_nxg-ps5.elf release-assets/
+
+      - name: Upload payloads for release
+        uses: actions/upload-artifact@v4
+        with:
+          name: ps4-ps5-payloads
+          path: release-assets/*
+          if-no-files-found: error
+
+  release:
+    needs: [check-sdk, build]
+    if: needs.check-sdk.outputs.needs_release == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SDK_SHA: ${{ needs.check-sdk.outputs.sdk_sha }}
+    steps:
+      - name: Download payloads
+        uses: actions/download-artifact@v4
+        with:
+          name: ps4-ps5-payloads
+          path: payloads
+
+      - name: Create release with checksums
+        env:
+          RELEASE_COMMIT: ${{ needs.build.outputs.project_sha }}
+        run: |
+          set -euo pipefail
+          cd payloads
+          sha256sum \
+            klogsrv_nxg-ps4.elf \
+            klogsrv_nxg-ps4.bin \
+            klogsrv_nxg-ps5.elf > SHA256SUMS.txt
+
+          {
+            printf 'Built from `klogsrv-nxg` commit `%s`.\n\n' "$RELEASE_COMMIT"
+            printf 'Built using the latest `ps-payload-dev/sdk-nxg` main revision: `%s`.\n\n' "$SDK_SHA"
+            echo '### SHA-256'
+            echo
+            while read -r checksum filename; do
+              printf -- '- `%s`: `%s`\n' "$filename" "$checksum"
+            done < SHA256SUMS.txt
+          } > release-notes.md
+
+          short_sha="${SDK_SHA:0:12}"
+          tag="ps4-ps5-sdk-nxg-$short_sha"
+          gh release create "$tag" \
+            klogsrv_nxg-ps4.elf \
+            klogsrv_nxg-ps4.bin \
+            klogsrv_nxg-ps5.elf \
+            SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "PS4/PS5 payloads - sdk-nxg $short_sha" \
+            --notes-file release-notes.md \
+            --target "$RELEASE_COMMIT"
