@@ -37,6 +37,25 @@ Object files are placed under `build/<platform>/objects/`. Clean with
 with the [payload SDK][sdk] and uploads separate `klogsrv_nxg-ps4` and
 `klogsrv_nxg-ps5` artifacts.
 
+### Building on Windows
+
+Install and start Docker Desktop with Linux containers enabled, then run this
+from PowerShell. The process-scoped policy bypass avoids changing your system's
+PowerShell execution policy:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Platform ps5
+```
+
+This builds both consoles using the current `main` branch of
+[sdk-nxg][sdk]. Use `-Platform ps4` or `-Platform ps5` to build only one
+console. The first run prepares a cached build image;
+payloads are written to `build/ps4/` and `build/ps5/`.
+
+Docker runs the Linux toolchain in a container, so no Linux shell, SDK, or
+compiler setup is needed on Windows.
+
 ## Usage
 
 Start an ELF loader on your console, then send the matching ELF to its host and
