@@ -125,8 +125,8 @@ jobs:
             klogsrv_nxg-ps5.elf > SHA256SUMS.txt
 
           {
-            printf 'Built from `klogsrv-nxg` commit `%s`.\n\n' "$RELEASE_COMMIT"
-            printf 'Built using the latest `ps-payload-dev/sdk-nxg` main revision: `%s`.\n\n' "$SDK_SHA"
+            printf 'Built from [`swifty-tekno/klogsrv-nxg`](https://github.com/swifty-tekno/klogsrv-nxg) commit [`%s`](https://github.com/swifty-tekno/klogsrv-nxg/commit/%s).\n\n' "$RELEASE_COMMIT" "$RELEASE_COMMIT"
+            printf 'Built using the latest [`ps-payload-dev/sdk-nxg`](https://github.com/ps-payload-dev/sdk-nxg) main revision: [`%s`](https://github.com/ps-payload-dev/sdk-nxg/commit/%s).\n\n' "$SDK_SHA" "$SDK_SHA"
             echo '### SHA-256'
             echo
             while read -r checksum filename; do
