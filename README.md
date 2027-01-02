@@ -37,8 +37,9 @@ Object files are placed under `build/<platform>/objects/`. Clean with
 [payload SDK][sdk]. A scheduled workflow checks the SDK's `main`
 revision daily and publishes a release when it advances. Releases include
 links to the exact source and SDK commits, SHA-256 hashes in their notes, and a
-`SHA256SUMS.txt` manifest. Run the update check manually from the Actions tab
-with **Release payloads when sdk-nxg advances**.
+`SHA256SUMS.txt` manifest. Release tags include the UTC date and SDK revision
+so they sort chronologically. Run the update check manually from the Actions
+tab with **Release payloads when sdk-nxg advances**.
 
 The SDK repository currently has no published tags or releases, so the update
 workflow polls its `main` branch rather than listening for a release event.

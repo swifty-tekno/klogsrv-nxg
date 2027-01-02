@@ -135,13 +135,14 @@ jobs:
           } > release-notes.md
 
           short_sha="${SDK_SHA:0:12}"
-          tag="ps4-ps5-sdk-nxg-$short_sha"
+          release_date="$(date -u +%Y.%m.%d)"
+          tag="ps4-ps5-sdk-nxg-v$release_date-$short_sha"
           gh release create "$tag" \
             klogsrv_nxg-ps4.elf \
             klogsrv_nxg-ps4.bin \
             klogsrv_nxg-ps5.elf \
             SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" \
-            --title "PS4/PS5 payloads - sdk-nxg $short_sha" \
+            --title "PS4/PS5 payloads - sdk-nxg v$release_date ($short_sha)" \
             --notes-file release-notes.md \
             --target "$RELEASE_COMMIT"
